@@ -350,6 +350,9 @@ fun SarkariScreen(
             }
             Spacer(Modifier.height(6.dp))
         }
+        if (shown.isEmpty()) item {
+            EmptyState("🏛️", "अभी खबर नहीं है", "नई सरकारी जानकारी आते ही यहाँ दिखेगी। नीचे खींचकर ताज़ा करें।")
+        }
         items(shown) { item ->
             InfoCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {

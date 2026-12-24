@@ -84,3 +84,19 @@ Roz subah ~7 baje ek cron/agent job:
   keystore/APK gitignored). GitHub par `kisandwaar` repo banakar
   `git remote add origin https://github.com/Riteshmallcodes/kisandwaar.git`
   + `git push -u origin main` karna baaki hai.
+
+## V1.1 (24 Dec 2026) — Back fix + premium UI + mazboot data
+- **BACK navigation fix (Pawan ki shikayat):** proper back stack. Har screen se
+  system back/gesture = ek step peeche; WebView me pehle page history, phir
+  pichli screen; sirf Home se app band hota hai. Header wala ⬅ bhi wahi karta hai.
+- UI: gradient header/tiles, press animation, bade rounded card + shadow,
+  icon chip, bhav up/down pill, screen transition, loading skeleton,
+  empty states, pull-to-refresh + header refresh button, data-age label.
+- Data/backend: stale-while-revalidate (cache turant, background refresh),
+  retry with backoff (3 tries), JSON schema validation cache se pehle
+  (kharab data purana cache nahi bigaadta), atomic cache write,
+  WebView error screen + retry + reload button.
+- Bhav ab asli hai (keyless Mandi Price API, data/fetch_bhav.py, sample:false).
+- GitHub repo LIVE: github.com/Riteshmallcodes/kisandwaar — code+data push ho gaya.
+- V1.1 APK: 1.23 MB, version 1.1 (code 2), wahi keystore se signed,
+  permissions wahi 3. Device test Pawan ke Poco par baaki.

@@ -18,9 +18,8 @@ object Config {
     const val SARKARI_FEED = FEED_BASE + "sarkari.json"
     const val MILLS_FEED = FEED_BASE + "mills.json"
 
-    // Agmarknet (data.gov.in) — live bhav ke liye free API key chahiye.
-    // Pawan: data.gov.in par account banakar "My Account" se key lekar yahan daalo,
-    // ya feed pipeline (GitHub Action) me secret rakho. Key khaali = sample/feed mode.
+    // Bhav ab keyless public Mandi Price API se feed me aata hai (data/fetch_bhav.py).
+    // API key app me KABHI mat daalo — public repo/APK se leak ho jayegi.
     const val DATA_GOV_API_KEY = ""
     const val DATA_GOV_RESOURCE = "9ef84268-d588-465a-a308-a864a43d0070"
 }
@@ -107,7 +106,8 @@ fun httpGet(url: String): String? = try {
     val conn = URL(url).openConnection() as HttpURLConnection
     conn.connectTimeout = 8000
     conn.readTimeout = 12000
-    conn.setRequestProperty("User-Agent", "KisanDwaar/1.0")
+    conn.setRequestProperty("User-Agent", "KisanDwaar/1.1")
+    conn.setRequestProperty("Cache-Control", "no-cache")
     if (conn.responseCode in 200..299) {
         conn.inputStream.bufferedReader(Charsets.UTF_8).readText()
     } else null
@@ -117,6 +117,79 @@ fun httpGet(url: String): String? = try {
 
 fun cacheFile(ctx: Context, name: String) = File(ctx.filesDir, name)
 
+/** Cache kitna purana hai (minutes). -1 = cache nahi hai. */
+fun cacheAgeMinutes(ctx: Context, cacheName: String): Long {
+    val f = cacheFile(ctx, cacheName)
+    if (!f.exists()) return -1
+    return ((System.currentTimeMillis() - f.lastModified()) / 60000).coerceAtLeast(0)
+}
+
+fun ageLabel(minutes: Long): String = when {
+    minutes < 0 -> "फोन में सेव जानकारी"
+    minutes < 2 -> "अभी-अभी अपडेट हुआ ✅"
+    minutes < 60 -> "$minutes मिनट पहले अपडेट हुआ"
+    minutes < 60 * 24 -> "${minutes / 60} घंटे पहले अपडेट हुआ"
+    else -> "${minutes / (60 * 24)} दिन पहले अपडेट हुआ"
+}
+
+/** Schema validation — kharab/adhoora JSON cache ko kharab na kare. */
+fun isValidBhav(json: String): Boolean = try {
+    val d = parseBhav(json)
+    d.mandis.isNotEmpty() && d.mandis.all { it.name.isNotBlank() } &&
+        d.mandis.any { m -> m.crops.any { it.modal > 0 } }
+} catch (e: Exception) { false }
+
+fun isValidSarkari(json: String): Boolean = try {
+    val (_, items) = parseSarkari(json)
+    items.isNotEmpty() && items.all { it.title.isNotBlank() }
+} catch (e: Exception) { false }
+
+fun isValidMills(json: String): Boolean = try {
+    parseMills(json).isNotEmpty()
+} catch (e: Exception) { false }
+
+/** Retry with backoff — gaon ke slow/flaky network ke liye. */
+fun httpGetRetry(url: String, tries: Int = 3): String? {
+    var waitMs = 800L
+    repeat(tries) { attempt ->
+        httpGet(url)?.let { if (it.isNotBlank()) return it }
+        if (attempt < tries - 1) {
+            try { Thread.sleep(waitMs) } catch (e: Exception) { return null }
+            waitMs *= 2
+        }
+    }
+    return null
+}
+
+/** Stale-while-revalidate ka pehla hissa: cache/asset TURANT do, network ka wait nahi. */
+fun loadCached(ctx: Context, cacheName: String, assetName: String): String {
+    val cached = cacheFile(ctx, cacheName)
+    if (cached.exists()) {
+        try {
+            val t = cached.readText()
+            if (t.isNotBlank()) return t
+        } catch (e: Exception) { /* asset par giro */ }
+    }
+    return readAsset(ctx, assetName)
+}
+
+/**
+ * Background refresh: feed lao, validate karo, tabhi cache badlo.
+ * Kharab data aaya to purana cache hi rehta hai. Null = refresh nahi hua.
+ */
+fun refreshFeed(ctx: Context, url: String, cacheName: String, valid: (String) -> Boolean): String? {
+    val fresh = httpGetRetry(url) ?: return null
+    if (!valid(fresh)) return null
+    try {
+        val tmp = cacheFile(ctx, "$cacheName.tmp")
+        tmp.writeText(fresh)
+        if (!tmp.renameTo(cacheFile(ctx, cacheName))) {
+            cacheFile(ctx, cacheName).writeText(fresh); tmp.delete()
+        }
+    } catch (e: Exception) { /* cache fail ho to bhi fresh data use karo */ }
+    return fresh
+}
+
 fun readAsset(ctx: Context, name: String): String =
     ctx.assets.open(name).bufferedReader(Charsets.UTF_8).readText()
 
@@ -125,16 +198,9 @@ fun readAsset(ctx: Context, name: String): String =
  * Returns (json, fromNetwork). Caller parses.
  */
 fun loadFeed(ctx: Context, url: String, cacheName: String, assetName: String): Pair<String, Boolean> {
-    val fresh = httpGet(url)
-    if (fresh != null && fresh.isNotBlank()) {
-        try { cacheFile(ctx, cacheName).writeText(fresh) } catch (e: Exception) { /* ignore */ }
-        return fresh to true
-    }
-    val cached = cacheFile(ctx, cacheName)
-    if (cached.exists()) {
-        try { return cached.readText() to false } catch (e: Exception) { /* fall through */ }
-    }
-    return readAsset(ctx, assetName) to false
+    val fresh = refreshFeed(ctx, url, cacheName) { it.isNotBlank() }
+    if (fresh != null) return fresh to true
+    return loadCached(ctx, cacheName, assetName) to false
 }
 
 fun distanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {

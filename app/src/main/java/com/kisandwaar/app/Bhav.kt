@@ -43,12 +43,15 @@ fun CropCard(crop: Crop, fontScale: Float, isFav: Boolean, onFav: () -> Unit, on
     val diff = crop.modal - crop.prev
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(crop.icon, fontSize = 42.sp)
+            Box(
+                Modifier.size(64.dp).background(CreamCard, RoundedCornerShape(20.dp)),
+                contentAlignment = Alignment.Center
+            ) { Text(crop.icon, fontSize = 36.sp) }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(crop.name, fontSize = (24 * fontScale).sp, fontWeight = FontWeight.ExtraBold,
@@ -65,8 +68,11 @@ fun CropCard(crop: Crop, fontScale: Float, isFav: Boolean, onFav: () -> Unit, on
                         diff < 0 -> "▼ ₹${-diff}"
                         else -> "— बराबर"
                     },
-                    fontSize = 17.sp, fontWeight = FontWeight.Bold,
-                    color = when { diff > 0 -> Leaf; diff < 0 -> Color(0xFFB3261E); else -> Color.Gray }
+                    fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
+                    modifier = Modifier.background(
+                        when { diff > 0 -> Leaf; diff < 0 -> Color(0xFFB3261E); else -> Color.Gray },
+                        RoundedCornerShape(50)
+                    ).padding(horizontal = 10.dp, vertical = 3.dp)
                 )
             }
             Text(if (isFav) "⭐" else "☆", fontSize = 26.sp,
@@ -170,6 +176,10 @@ fun BhavScreen(
                 ) { Text("📤 भेजें", fontSize = 17.sp) }
             }
             Spacer(Modifier.height(8.dp))
+        }
+        if (mandi != null && crops.isEmpty()) item {
+            EmptyState("🔍", "यह फसल नहीं मिली",
+                "इस मंडी में यह फसल अभी रिपोर्ट नहीं हुई। दूसरी फसल खोजें या मंडी बदलें।")
         }
         if (mandi != null) items(crops) { crop ->
             CropCard(crop, fontScale, crop.name in favs, onFav = {

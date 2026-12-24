@@ -11,12 +11,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +61,7 @@ fun lastLocation(ctx: Context): Pair<Double, Double>? {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KisanDwaarApp() {
     val ctx = LocalContext.current
@@ -68,7 +72,20 @@ fun KisanDwaarApp() {
     val speaker = rememberSpeaker()
     val scope = rememberCoroutineScope()
 
-    var route by remember { mutableStateOf("home") }
+    // BACK STACK: har screen yahan judti hai. Back = ek step peeche.
+    // Home par back = app band (system). Beech wali screen se seedha bahar kabhi nahi.
+    var backStack by remember { mutableStateOf(listOf("home")) }
+    val route = backStack.last()
+    fun navigate(r: String) {
+        backStack = when {
+            r == route -> backStack
+            r == "home" -> listOf("home")
+            else -> backStack + r
+        }
+    }
+    fun goBack() {
+        if (backStack.size > 1) backStack = backStack.dropLast(1)
+    }
     var webTitle by remember { mutableStateOf("") }
     var webUrl by remember { mutableStateOf("") }
     var selMandi by remember { mutableStateOf<Mandi?>(null) }
@@ -80,6 +97,8 @@ fun KisanDwaarApp() {
     var sarkariFromNet by remember { mutableStateOf(false) }
     var mills by remember { mutableStateOf<List<Mill>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var refreshing by remember { mutableStateOf(false) }
+    var dataAge by remember { mutableStateOf("") }
 
     var lat by remember { mutableStateOf<Double?>(null) }
     var lng by remember { mutableStateOf<Double?>(null) }
@@ -103,39 +122,63 @@ fun KisanDwaarApp() {
         )
     }
 
-    LaunchedEffect(Unit) {
-        // Location pehle se mili ho to chup-chaap le lo (paas ki mandi/mill ke liye)
-        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION)
-            == PackageManager.PERMISSION_GRANTED
-        ) applyLocation()
+    // Stale-while-revalidate: cache/seed TURANT dikhao, background me fresh lao.
+    fun applyData(bhavJson: String, sarkariJson: String, millsJson: String, fromNet: Boolean) {
+        bhav = try { parseBhav(bhavJson) } catch (e: Exception) {
+            try { parseBhav(readAsset(ctx, "sample_bhav.json")) } catch (e2: Exception) { bhav }
+        }
+        try {
+            val (updated, items) = parseSarkari(sarkariJson)
+            sarkari = items; sarkariUpdated = updated; sarkariFromNet = fromNet
+        } catch (e: Exception) { /* purana data rehne do */ }
+        mills = try { parseMills(millsJson) } catch (e: Exception) { mills }
+        dataAge = ageLabel(cacheAgeMinutes(ctx, "bhav_cache.json"))
+        loading = false
+    }
 
-        withContext(Dispatchers.IO) {
-            val (bhavJson, _) = loadFeed(ctx, Config.BHAV_FEED, "bhav_cache.json", "sample_bhav.json")
-            val parsedBhav = try { parseBhav(bhavJson) } catch (e: Exception) {
-                parseBhav(readAsset(ctx, "sample_bhav.json"))
+    fun refreshAll() {
+        if (refreshing) return
+        refreshing = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                val b = refreshFeed(ctx, Config.BHAV_FEED, "bhav_cache.json", ::isValidBhav)
+                val sk = refreshFeed(ctx, Config.SARKARI_FEED, "sarkari_cache.json", ::isValidSarkari)
+                val m = refreshFeed(ctx, Config.MILLS_FEED, "mills_cache.json", ::isValidMills)
+                Triple(b, sk, m)
             }
-            val (sarkariJson, fromNet) = loadFeed(ctx, Config.SARKARI_FEED, "sarkari_cache.json", "sarkari_seed.json")
-            val (updated, items) = try { parseSarkari(sarkariJson) } catch (e: Exception) {
-                parseSarkari(readAsset(ctx, "sarkari_seed.json"))
-            }
-            val (millsJson, _) = loadFeed(ctx, Config.MILLS_FEED, "mills_cache.json", "mills.json")
-            val parsedMills = try { parseMills(millsJson) } catch (e: Exception) {
-                parseMills(readAsset(ctx, "mills.json"))
-            }
-            withContext(Dispatchers.Main) {
-                bhav = parsedBhav
-                sarkari = items
-                sarkariUpdated = updated
-                sarkariFromNet = fromNet
-                mills = parsedMills
-                loading = false
-            }
+            val (b, sk, m) = result
+            applyData(
+                b ?: loadCached(ctx, "bhav_cache.json", "sample_bhav.json"),
+                sk ?: loadCached(ctx, "sarkari_cache.json", "sarkari_seed.json"),
+                m ?: loadCached(ctx, "mills_cache.json", "mills.json"),
+                fromNet = sk != null
+            )
+            refreshing = false
         }
     }
 
-    fun openWeb(title: String, url: String) {
-        webTitle = title; webUrl = url; route = "web"
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION)
+            == PackageManager.PERMISSION_GRANTED
+        ) applyLocation()
+        // 1) Cache/seed turant — app ekdum khulta hai, spinner par atka nahi rehta
+        withContext(Dispatchers.IO) {
+            val bj = loadCached(ctx, "bhav_cache.json", "sample_bhav.json")
+            val sj = loadCached(ctx, "sarkari_cache.json", "sarkari_seed.json")
+            val mj = loadCached(ctx, "mills_cache.json", "mills.json")
+            withContext(Dispatchers.Main) { applyData(bj, sj, mj, fromNet = false) }
+        }
+        // 2) Background me fresh data
+        refreshAll()
     }
+
+    fun openWeb(title: String, url: String) {
+        webTitle = title; webUrl = url; navigate("web")
+    }
+
+    // System back / gesture: Home ke alawa har jagah ek step peeche.
+    // (WebView ke andar ka back WebScreen khud sambhalta hai — history pehle.)
+    BackHandler(enabled = route != "home" && route != "web") { goBack() }
 
     MaterialTheme(colorScheme = appColors(dark)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -143,70 +186,82 @@ fun KisanDwaarApp() {
                 if (route != "web") {
                     // Header
                     Row(
-                        Modifier.fillMaxWidth().background(Green900)
+                        Modifier.fillMaxWidth()
+                            .background(Brush.horizontalGradient(listOf(Green900, Green700)))
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (route != "home") {
-                            Text("⬅", fontSize = 26.sp, color = Color.White,
-                                modifier = Modifier.clickable { route = "home" }.padding(end = 12.dp))
+                            Text("⬅", fontSize = 28.sp, color = Color.White,
+                                modifier = Modifier.clickable { goBack() }
+                                    .padding(end = 14.dp, top = 4.dp, bottom = 4.dp))
                         }
                         Column(Modifier.weight(1f)) {
                             Text("🌾 किसान द्वार", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                            Text("पर्ची · भूलेख · भाव · सरकारी काम", fontSize = 13.sp, color = CreamCard)
+                            Text(
+                                if (dataAge.isNotEmpty()) "पर्ची · भूलेख · भाव · $dataAge"
+                                else "पर्ची · भूलेख · भाव · सरकारी काम",
+                                fontSize = 13.sp, color = CreamCard
+                            )
                         }
                         Text(if (dark) "☀️" else "🌙", fontSize = 24.sp,
                             modifier = Modifier.clickable { dark = !dark; prefs.dark = dark }.padding(8.dp))
+                        Text("🔄", fontSize = 22.sp,
+                            modifier = Modifier.clickable { refreshAll() }.padding(8.dp))
                         Text("👤", fontSize = 24.sp,
-                            modifier = Modifier.clickable { route = "profile" }.padding(8.dp))
+                            modifier = Modifier.clickable { navigate("profile") }.padding(8.dp))
                     }
                 }
 
                 Box(Modifier.weight(1f)) {
+                  PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = { refreshAll() },
+                    modifier = Modifier.fillMaxSize()
+                  ) {
+                    AnimatedContent(
+                        targetState = route,
+                        transitionSpec = {
+                            (fadeIn() + slideInHorizontally { it / 6 }) togetherWith
+                                (fadeOut() + slideOutHorizontally { -it / 6 })
+                        },
+                        label = "route"
+                    ) { currentRoute ->
                     when {
-                        loading -> Column(
-                            Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            CircularProgressIndicator(color = Green700)
-                            Spacer(Modifier.height(14.dp))
-                            Text("जानकारी ला रहे हैं…", fontSize = 20.sp,
-                                color = MaterialTheme.colorScheme.onBackground)
-                        }
-                        route == "web" -> {
-                            BackHandler { route = "home" }
-                            WebScreen(webTitle, webUrl) { route = "home" }
-                        }
-                        route == "home" -> HomeScreen(
+                        loading -> SkeletonHome()
+                        currentRoute == "web" -> WebScreen(webTitle, webUrl) { goBack() }
+                        currentRoute == "home" -> HomeScreen(
                             prefs, bhav, sarkari, speaker, fontScale
-                        ) { route = it }
-                        route == "parchi" -> ParchiScreen(
+                        ) { navigate(it) }
+                        currentRoute == "parchi" -> ParchiScreen(
                             prefs, mills, lat, lng, speaker, fontScale,
                             onRequestLocation = { requestLocation() },
                             onOpenWeb = { t, u -> openWeb(t, u) }
                         )
-                        route == "bhulekh" -> BhulekhScreen(prefs, speaker, fontScale) { t, u -> openWeb(t, u) }
-                        route == "cmkamal" -> CmKamalScreen(speaker, fontScale) { t, u -> openWeb(t, u) }
-                        route == "sarkari" -> SarkariScreen(
+                        currentRoute == "bhulekh" -> BhulekhScreen(prefs, speaker, fontScale) { t, u -> openWeb(t, u) }
+                        currentRoute == "cmkamal" -> CmKamalScreen(speaker, fontScale) { t, u -> openWeb(t, u) }
+                        currentRoute == "sarkari" -> SarkariScreen(
                             sarkari, sarkariUpdated, sarkariFromNet, speaker, fontScale
                         ) { t, u -> openWeb(t, u) }
-                        route == "seva" -> SevaScreen(fontScale, { route = it }) { t, u -> openWeb(t, u) }
-                        route == "bhav" && bhav != null -> BhavScreen(
+                        currentRoute == "seva" -> SevaScreen(fontScale, { navigate(it) }) { t, u -> openWeb(t, u) }
+                        currentRoute == "bhav" && bhav != null -> BhavScreen(
                             bhav!!, prefs, lat, lng, speaker, fontScale,
                             onRequestLocation = { requestLocation() },
-                            onCrop = { m, c -> selMandi = m; selCrop = c; route = "crop" },
-                            onCompare = { route = "compare" }
+                            onCrop = { m, c -> selMandi = m; selCrop = c; navigate("crop") },
+                            onCompare = { navigate("compare") }
                         )
-                        route == "compare" && bhav != null -> CompareScreen(bhav!!, prefs, fontScale)
-                        route == "crop" && bhav != null && selMandi != null && selCrop != null ->
+                        currentRoute == "compare" && bhav != null -> CompareScreen(bhav!!, prefs, fontScale)
+                        currentRoute == "crop" && bhav != null && selMandi != null && selCrop != null ->
                             CropDetailScreen(bhav!!, selMandi!!, selCrop!!, speaker, fontScale)
-                        route == "profile" -> ProfileScreen(
+                        currentRoute == "profile" -> ProfileScreen(
                             prefs, bigFont, dark,
                             onBigFont = { bigFont = it; prefs.bigFont = it },
                             onDark = { dark = it; prefs.dark = it }
                         )
-                        else -> HomeScreen(prefs, bhav, sarkari, speaker, fontScale) { route = it }
+                        else -> HomeScreen(prefs, bhav, sarkari, speaker, fontScale) { navigate(it) }
                     }
+                    }
+                  }
                 }
 
                 if (route != "web") {
@@ -221,7 +276,7 @@ fun KisanDwaarApp() {
                         ).forEach { (r, icon, label) ->
                             NavigationBarItem(
                                 selected = route == r,
-                                onClick = { route = r },
+                                onClick = { navigate(r) },
                                 icon = { Text(icon, fontSize = 24.sp) },
                                 label = { Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
                             )
@@ -265,11 +320,14 @@ fun HomeScreen(
             val mandi = bhav?.mandis?.firstOrNull { it.id == prefs.mandiId } ?: bhav?.mandis?.firstOrNull()
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onNavigate("bhav") },
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(containerColor = Green900),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
             ) {
-                Column(Modifier.padding(18.dp)) {
+                Column(
+                    Modifier.background(Brush.linearGradient(listOf(Green900, Green500)))
+                        .padding(18.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("📈", fontSize = 40.sp)
                         Spacer(Modifier.width(12.dp))
@@ -376,7 +434,7 @@ fun ProfileScreen(
                 }
             }
             InfoCard {
-                Text("🌾 किसान द्वार v1.0", fontSize = 19.sp, fontWeight = FontWeight.Bold,
+                Text("🌾 किसान द्वार v1.1", fontSize = 19.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface)
                 Text(
                     "पूर्वांचल के किसानों के लिए — गन्ना पर्ची, भूलेख, मंडी भाव और सरकारी काम एक ही जगह।\n" +

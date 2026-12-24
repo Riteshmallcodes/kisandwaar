@@ -7,7 +7,14 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.scale
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -15,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -76,17 +84,28 @@ fun BigTile(
     icon: String, title: String, sub: String, bg: Color,
     modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, label = "tile")
     Card(
-        modifier = modifier.height(150.dp).clickable { onClick() },
-        shape = RoundedCornerShape(24.dp),
+        modifier = modifier.height(158.dp).scale(scale)
+            .clickable(interactionSource = interaction, indication = null) { onClick() },
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = bg),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
         Column(
-            Modifier.fillMaxSize().padding(16.dp),
+            Modifier.fillMaxSize()
+                .background(Brush.linearGradient(listOf(bg, bg.copy(alpha = 0.72f))))
+                .padding(16.dp),
             verticalArrangement = Arrangement.Center
         ) {
-            Text(icon, fontSize = 44.sp)
+            Box(
+                Modifier.size(62.dp).clip(RoundedCornerShape(20.dp))
+                    .background(Color.White.copy(alpha = 0.20f)),
+                contentAlignment = Alignment.Center
+            ) { Text(icon, fontSize = 36.sp) }
+            Spacer(Modifier.height(8.dp))
             Spacer(Modifier.height(6.dp))
             Text(title, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, lineHeight = 30.sp)
             if (sub.isNotEmpty()) Text(sub, fontSize = 15.sp, color = Color.White.copy(alpha = 0.9f))
@@ -119,7 +138,7 @@ fun InfoCard(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
     ) { Column(Modifier.padding(18.dp), content = content) }
 }
 
@@ -136,45 +155,147 @@ fun StepLine(n: Int, text: String, fontScale: Float) {
     }
 }
 
-/** Official sarkari site app ke andar. Data seedha sarkar se, hum store nahi karte. */
+/** Official sarkari site app ke andar. Data seedha sarkar se, hum store nahi karte.
+ *  BACK: pehle WebView history me peeche, history khatam ho tabhi screen band. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun WebScreen(title: String, url: String, onBack: () -> Unit) {
     var progress by remember { mutableStateOf(0) }
+    var error by remember { mutableStateOf(false) }
+    var webView by remember { mutableStateOf<WebView?>(null) }
+
+    fun goBack() {
+        val wv = webView
+        if (wv != null && wv.canGoBack()) wv.goBack() else onBack()
+    }
+    // System back / gesture — WebView history pehle, phir pichli screen
+    BackHandler { goBack() }
+
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
-            Modifier.fillMaxWidth().background(Green900).padding(10.dp),
+            Modifier.fillMaxWidth()
+                .background(Brush.horizontalGradient(listOf(Green900, Green700)))
+                .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("⬅", fontSize = 26.sp, color = Color.White,
-                modifier = Modifier.clickable { onBack() }.padding(horizontal = 8.dp))
-            Column {
-                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text(url, fontSize = 12.sp, color = CreamCard)
+            Text("⬅", fontSize = 28.sp, color = Color.White,
+                modifier = Modifier.clickable { goBack() }.padding(horizontal = 10.dp, vertical = 4.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                Text(url, fontSize = 12.sp, color = CreamCard, maxLines = 1)
             }
+            Text("🔄", fontSize = 24.sp,
+                modifier = Modifier.clickable { error = false; webView?.reload() }.padding(8.dp))
         }
-        if (progress in 1..99) LinearProgressIndicator(
+        if (progress in 1..99 && !error) LinearProgressIndicator(
             progress = { progress / 100f }, modifier = Modifier.fillMaxWidth(), color = Amber
         )
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { ctx ->
-                WebView(ctx).apply {
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    settings.loadWithOverviewMode = true
-                    settings.useWideViewPort = true
-                    settings.builtInZoomControls = true
-                    settings.displayZoomControls = false
-                    webViewClient = WebViewClient()
-                    webChromeClient = object : WebChromeClient() {
-                        override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                            progress = newProgress
-                        }
-                    }
-                    loadUrl(url)
-                }
+        if (error) {
+            Column(
+                Modifier.fillMaxSize().padding(28.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("📡", fontSize = 64.sp)
+                Spacer(Modifier.height(12.dp))
+                Text("साइट नहीं खुली", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onBackground)
+                Text("इंटरनेट धीमा हो सकता है या सरकारी साइट बंद हो सकती है।\nफिर से कोशिश करें।",
+                    fontSize = 18.sp, lineHeight = 26.sp,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f))
+                Spacer(Modifier.height(20.dp))
+                Button(
+                    onClick = { error = false; webView?.reload() },
+                    colors = ButtonDefaults.buttonColors(containerColor = Green700),
+                    shape = RoundedCornerShape(18.dp), modifier = Modifier.height(60.dp).fillMaxWidth()
+                ) { Text("🔄 फिर से खोलें", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = { onBack() },
+                    shape = RoundedCornerShape(18.dp), modifier = Modifier.height(56.dp).fillMaxWidth()
+                ) { Text("⬅ वापस जाएँ", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
             }
-        )
+        } else {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    WebView(ctx).apply {
+                        webView = this
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.loadWithOverviewMode = true
+                        settings.useWideViewPort = true
+                        settings.builtInZoomControls = true
+                        settings.displayZoomControls = false
+                        webViewClient = object : WebViewClient() {
+                            override fun onReceivedError(
+                                view: WebView?, request: WebResourceRequest?, err: WebResourceError?
+                            ) {
+                                // Sirf main page fail ho tab error screen; chhoti images ignore
+                                if (request?.isForMainFrame == true) error = true
+                            }
+                        }
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                                progress = newProgress
+                            }
+                        }
+                        loadUrl(url)
+                    }
+                }
+            )
+        }
+    }
+}
+
+/** Loading skeleton — shimmer wale khaali card, spinner se behtar lagta hai. */
+@Composable
+fun SkeletonHome() {
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    val alpha by transition.animateFloat(
+        initialValue = 0.35f, targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "a"
+    )
+    val c = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.14f * alpha + 0.05f)
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Box(Modifier.fillMaxWidth(0.7f).height(34.dp).clip(RoundedCornerShape(12.dp)).background(c))
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth(0.5f).height(22.dp).clip(RoundedCornerShape(10.dp)).background(c))
+        Spacer(Modifier.height(20.dp))
+        repeat(2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.weight(1f).height(158.dp).clip(RoundedCornerShape(28.dp)).background(c))
+                Box(Modifier.weight(1f).height(158.dp).clip(RoundedCornerShape(28.dp)).background(c))
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+        Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(28.dp)).background(c))
+        Spacer(Modifier.height(18.dp))
+        Text("जानकारी ला रहे हैं…", fontSize = 19.sp,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
+    }
+}
+
+/** Khaali/error haalat — bade akshar, retry button. */
+@Composable
+fun EmptyState(icon: String, title: String, sub: String, onRetry: (() -> Unit)? = null) {
+    Column(
+        Modifier.fillMaxWidth().padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(icon, fontSize = 58.sp)
+        Spacer(Modifier.height(10.dp))
+        Text(title, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onBackground)
+        Text(sub, fontSize = 17.sp, lineHeight = 24.sp,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f))
+        if (onRetry != null) {
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onRetry,
+                colors = ButtonDefaults.buttonColors(containerColor = Green700),
+                shape = RoundedCornerShape(18.dp), modifier = Modifier.height(58.dp)
+            ) { Text("🔄 फिर से कोशिश करें", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+        }
     }
 }
