@@ -100,3 +100,19 @@ Roz subah ~7 baje ek cron/agent job:
 - GitHub repo LIVE: github.com/Riteshmallcodes/kisandwaar — code+data push ho gaya.
 - V1.1 APK: 1.23 MB, version 1.1 (code 2), wahi keystore se signed,
   permissions wahi 3. Device test Pawan ke Poco par baaki.
+
+## V1.2 (24 Dec 2026) — Design 1 (Pawan-approved mockup) poore app me
+- Pawan ne v1.1 UI reject kiya ("itna gatiya ui"), 4 design options me se
+  Design 1 chuna: deep emerald gradient hero header (curved bottom, field/wheat
+  line-art, sprout logo + tagline, bell + avatar, "नमस्ते, किसान भाई",
+  mandi pill chip), mint background, 2x2 white service cards (tinted icon
+  circle, chevron, accent bar), mandi bhav card (real top crop, change pill,
+  sparkline, mint update strip), bottom nav 5 items (होम selected green pill,
+  मंडी भाव, raised center sprout खेती सलाह=seva, योजनाएं=sarkari, प्रोफाइल).
+- Saare inner screens same design language: compact emerald header, ScreenHead
+  (tinted icon circle + title + accent bar), white rounded cards. Emoji icons
+  hata kar custom Compose Canvas line icons (Design.kt: sugarcane, doc-seal,
+  woman, govt building, wheat, sprout aadi). Koi nayi dependency nahi.
+- Back-stack fix, data layer, TTS sunao, dark mode — sab barkarar.
+- V1.2 APK: 1.21 MB, version 1.2 (code 3), wahi keystore, apksigner v2 OK,
+  permissions wahi 3. Device test Pawan ke Poco par baaki.

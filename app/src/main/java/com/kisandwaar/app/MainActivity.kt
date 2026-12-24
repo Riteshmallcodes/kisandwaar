@@ -17,7 +17,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
@@ -184,32 +188,43 @@ fun KisanDwaarApp() {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
                 if (route != "web") {
-                    // Header
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .background(Brush.horizontalGradient(listOf(Green900, Green700)))
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (route != "home") {
-                            Text("⬅", fontSize = 28.sp, color = Color.White,
-                                modifier = Modifier.clickable { goBack() }
-                                    .padding(end = 14.dp, top = 4.dp, bottom = 4.dp))
+                    if (route == "home") {
+                        HomeHero(
+                            prefs = prefs, bhav = bhav, dark = dark, dataAge = dataAge,
+                            onToggleDark = { dark = !dark; prefs.dark = dark },
+                            onRefresh = { refreshAll() },
+                            onProfile = { navigate("profile") },
+                            onMandi = { navigate("bhav") },
+                            onBell = { navigate("sarkari") }
+                        )
+                    } else {
+                        // Inner screens: compact emerald header, same design language
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(Brush.horizontalGradient(listOf(Emerald900, Emerald700)))
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(Modifier.size(46.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f))
+                                .clickable { goBack() }, contentAlignment = Alignment.Center) {
+                                KdIconView(KdIcon.Back, Color.White, 26.dp)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color.White),
+                                contentAlignment = Alignment.Center) {
+                                KdIconView(KdIcon.Sprout, Emerald700, 30.dp)
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("किसान द्वार", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                Text(if (dataAge.isNotEmpty()) dataAge else "आपकी खेती, आपकी पहचान",
+                                    fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f))
+                            }
+                            Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f))
+                                .clickable { refreshAll() }, contentAlignment = Alignment.Center) {
+                                KdIconView(KdIcon.Refresh, Color.White, 24.dp)
+                            }
                         }
-                        Column(Modifier.weight(1f)) {
-                            Text("🌾 किसान द्वार", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                            Text(
-                                if (dataAge.isNotEmpty()) "पर्ची · भूलेख · भाव · $dataAge"
-                                else "पर्ची · भूलेख · भाव · सरकारी काम",
-                                fontSize = 13.sp, color = CreamCard
-                            )
-                        }
-                        Text(if (dark) "☀️" else "🌙", fontSize = 24.sp,
-                            modifier = Modifier.clickable { dark = !dark; prefs.dark = dark }.padding(8.dp))
-                        Text("🔄", fontSize = 22.sp,
-                            modifier = Modifier.clickable { refreshAll() }.padding(8.dp))
-                        Text("👤", fontSize = 24.sp,
-                            modifier = Modifier.clickable { navigate("profile") }.padding(8.dp))
                     }
                 }
 
@@ -265,21 +280,28 @@ fun KisanDwaarApp() {
                 }
 
                 if (route != "web") {
-                    // Bottom bar — bade icon, kam shabd
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                        listOf(
-                            Triple("home", "🏠", "घर"),
-                            Triple("parchi", "🎋", "पर्ची"),
-                            Triple("bhav", "📈", "भाव"),
-                            Triple("sarkari", "🏛️", "सरकारी"),
-                            Triple("seva", "🧾", "सेवा")
-                        ).forEach { (r, icon, label) ->
-                            NavigationBarItem(
-                                selected = route == r,
-                                onClick = { navigate(r) },
-                                icon = { Text(icon, fontSize = 24.sp) },
-                                label = { Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
-                            )
+                    // Bottom navigation — design 1: selected green pill, raised center sprout
+                    Box(Modifier.fillMaxWidth().shadow(14.dp).background(MaterialTheme.colorScheme.surface)
+                        .padding(top = 8.dp, bottom = 10.dp, start = 8.dp, end = 8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom) {
+                            BottomItem(KdIcon.Home, "होम", route == "home", Modifier.weight(1f)) { navigate("home") }
+                            BottomItem(KdIcon.Bars, "मंडी भाव", route == "bhav" || route == "crop" || route == "compare", Modifier.weight(1f)) { navigate("bhav") }
+                            // Center raised sprout -> seva (kheti salah / services hub)
+                            Column(Modifier.weight(1f).clickable { navigate("seva") },
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.size(56.dp).offset(y = (-14).dp).shadow(8.dp, CircleShape)
+                                    .clip(CircleShape).background(MaterialTheme.colorScheme.surface)
+                                    .border(2.dp, Emerald500, CircleShape),
+                                    contentAlignment = Alignment.Center) {
+                                    KdIconView(KdIcon.Sprout, Emerald700, 34.dp)
+                                }
+                                Text("खेती सलाह", fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                    color = if (route == "seva") Emerald700 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                    modifier = Modifier.offset(y = (-10).dp))
+                            }
+                            BottomItem(KdIcon.Building, "योजनाएं", route == "sarkari" || route == "cmkamal", Modifier.weight(1f)) { navigate("sarkari") }
+                            BottomItem(KdIcon.Person, "प्रोफाइल", route == "profile", Modifier.weight(1f)) { navigate("profile") }
                         }
                     }
                 }
@@ -288,77 +310,202 @@ fun KisanDwaarApp() {
     }
 }
 
-/** 🏠 Home — gaon pehle: parchi/bhulekh bade tile, bhav prominent */
+/** Design-1 emerald hero header (home only). */
+@Composable
+fun HomeHero(
+    prefs: Prefs, bhav: BhavData?, dark: Boolean, dataAge: String,
+    onToggleDark: () -> Unit, onRefresh: () -> Unit, onProfile: () -> Unit,
+    onMandi: () -> Unit, onBell: () -> Unit
+) {
+    val mandi = bhav?.mandis?.firstOrNull { it.id == prefs.mandiId } ?: bhav?.mandis?.firstOrNull()
+    Box(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier.matchParentSize()
+                .clip(RoundedCornerShape(bottomStart = 44.dp, bottomEnd = 44.dp))
+                .background(Brush.linearGradient(listOf(Emerald900, Emerald700, Emerald500)))
+        ) { HeroArt(Modifier.matchParentSize()) }
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 30.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(Color.White),
+                    contentAlignment = Alignment.Center) {
+                    KdIconView(KdIcon.Sprout, Emerald700, 40.dp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("किसान द्वार", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, lineHeight = 32.sp)
+                    Text("आपकी खेती, आपकी पहचान", fontSize = 13.sp, color = Color.White.copy(alpha = 0.9f))
+                    Box(Modifier.padding(top = 4.dp).width(52.dp).height(3.dp).clip(RoundedCornerShape(50)).background(Color(0xFF8FE388)))
+                }
+                Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
+                    .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                    .clickable { onBell() }, contentAlignment = Alignment.Center) {
+                    KdIconView(KdIcon.Bell, Color.White, 27.dp)
+                    Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(10.dp).clip(CircleShape).background(Color(0xFFF97316)))
+                }
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.size(48.dp).clip(CircleShape).background(Color(0xFFFDE3D8))
+                    .border(2.dp, Color.White, CircleShape)
+                    .clickable { onProfile() }, contentAlignment = Alignment.Center) {
+                    KdIconView(KdIcon.Person, AccentPeach, 30.dp)
+                }
+            }
+            Spacer(Modifier.height(22.dp))
+            Text(
+                if (prefs.name.isNotBlank()) "नमस्ते, ${prefs.name}" else "नमस्ते, किसान भाई",
+                fontSize = 31.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, lineHeight = 34.sp
+            )
+            Text("आज खेती के लिए क्या मदद चाहिए?", fontSize = 16.sp, color = Color.White.copy(alpha = 0.92f))
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.14f))
+                        .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(50))
+                        .clickable { onMandi() }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    KdIconView(KdIcon.Pin, Color.White, 20.dp)
+                    Spacer(Modifier.width(7.dp))
+                    Text(mandi?.name ?: "मंडी चुनें", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("  ▾", fontSize = 15.sp, color = Color.White)
+                }
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
+                    .clickable { onRefresh() }, contentAlignment = Alignment.Center) {
+                    KdIconView(KdIcon.Refresh, Color.White, 23.dp)
+                }
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
+                    .clickable { onToggleDark() }, contentAlignment = Alignment.Center) {
+                    KdIconView(if (dark) KdIcon.Sun else KdIcon.Moon, Color.White, 23.dp)
+                }
+            }
+            if (dataAge.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(dataAge, fontSize = 12.sp, color = Color.White.copy(alpha = 0.8f))
+            }
+        }
+    }
+}
+
+@Composable
+fun BottomItem(icon: KdIcon, label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier.clickable { onClick() }.padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.width(58.dp).height(34.dp).clip(RoundedCornerShape(50))
+                .background(if (selected) Emerald700 else Color.Transparent),
+            contentAlignment = Alignment.Center
+        ) {
+            KdIconView(icon, if (selected) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), 25.dp)
+        }
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            color = if (selected) Emerald700 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+    }
+}
+
+/** Home — design 1: 2x2 service cards + mandi bhav card (real feed data) */
 @Composable
 fun HomeScreen(
     prefs: Prefs, bhav: BhavData?, sarkari: List<SarkariItem>,
     speaker: Speaker, fontScale: Float, onNavigate: (String) -> Unit
 ) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         item {
-            val greet = if (prefs.name.isNotBlank()) "नमस्ते, ${prefs.name} 🙏" else "नमस्ते किसान भाई 🙏"
-            Text(greet, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 16.dp))
-            Text("क्या देखना है? बड़े बटन पर दबाएँ 👇",
-                fontSize = (18 * fontScale).sp, color = MaterialTheme.colorScheme.onBackground)
-            Spacer(Modifier.height(8.dp))
-            SunaoButton(speaker, "किसान द्वार में स्वागत है। गन्ना पर्ची के लिए पहला बटन दबाएँ। भूलेख खतौनी के लिए दूसरा बटन। सीएम कमल योजना का स्टेटस तीसरे बटन में है। सरकारी काम की खबरें चौथे बटन में। मंडी भाव नीचे बड़े बटन में है।")
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ServiceCard(KdIcon.Sugarcane, "गन्ना पर्ची", "पर्ची देखें व स्थिति", Emerald700, TintGreen, Modifier.weight(1f)) { onNavigate("parchi") }
+                ServiceCard(KdIcon.Doc, "भूलेख", "खसरा, खतौनी देखें", AccentBlue, TintBlue, Modifier.weight(1f)) { onNavigate("bhulekh") }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ServiceCard(KdIcon.Woman, "CM कमल", "महिला किसान योजना", AccentPeach, TintPeach, Modifier.weight(1f)) { onNavigate("cmkamal") }
+                ServiceCard(KdIcon.Building, "सरकारी काम", "योजना व आवेदन", AccentPurple, TintLavender, Modifier.weight(1f)) { onNavigate("sarkari") }
+            }
             Spacer(Modifier.height(16.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BigTile("🎋", "गन्ना पर्ची", "अगली पर्ची + पैसा", Green700, Modifier.weight(1f)) { onNavigate("parchi") }
-                BigTile("📜", "भूलेख", "खतौनी देखें", Color(0xFF5B4A8A), Modifier.weight(1f)) { onNavigate("bhulekh") }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BigTile("👩", "CM कमल ₹10,000", "स्टेटस चेक करें", Color(0xFF9C2B5E), Modifier.weight(1f)) { onNavigate("cmkamal") }
-                BigTile("🏛️", "सरकारी काम", "रोज़ की खबरें", Color(0xFF8A5A00), Modifier.weight(1f)) { onNavigate("sarkari") }
-            }
-            Spacer(Modifier.height(12.dp))
-
-            // Bhav prominent full-width
+            // Mandi bhav card — real top crop of selected mandi
             val mandi = bhav?.mandis?.firstOrNull { it.id == prefs.mandiId } ?: bhav?.mandis?.firstOrNull()
+            val crop = mandi?.crops?.firstOrNull { it.name == "गेहूँ" } ?: mandi?.crops?.firstOrNull()
             Card(
-                modifier = Modifier.fillMaxWidth().clickable { onNavigate("bhav") },
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = Green900),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                modifier = Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(26.dp)).clickable { onNavigate("bhav") },
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                Column(
-                    Modifier.background(Brush.linearGradient(listOf(Green900, Green500)))
-                        .padding(18.dp)
-                ) {
+                Column(Modifier.padding(top = 18.dp, start = 18.dp, end = 18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("📈", fontSize = 40.sp)
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(TintGreen),
+                            contentAlignment = Alignment.Center) {
+                            KdIconView(KdIcon.Chart, Emerald700, 30.dp)
+                        }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("मंडी भाव", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                            Text(mandi?.name ?: "अपनी मंडी चुनें", fontSize = 16.sp, color = CreamCard)
+                            Text("मंडी भाव", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
+                            Text("${mandi?.name ?: "अपनी मंडी"} • आज का भाव", fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                         }
-                        Text("➜", fontSize = 30.sp, color = Amber)
+                        Text("सभी देखें ›", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Emerald700)
                     }
-                    if (mandi != null && mandi.crops.isNotEmpty()) {
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            mandi.crops.take(3).forEach { c ->
-                                Column(
-                                    Modifier.weight(1f).background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
-                                        .padding(12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text("${c.icon} ${c.name}", fontSize = 16.sp, color = CreamCard)
-                                    Text("₹${c.modal}", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                                }
+                    if (crop != null) {
+                        Spacer(Modifier.height(16.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconCircle(KdIcon.Wheat, Color(0xFFD97706), Color(0xFFFDF0D5), circle = 58.dp, iconSize = 38.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(crop.name, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text("क्विंटल", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                             }
+                            Spacer(Modifier.weight(1f))
+                            Text("₹${"%,d".format(crop.modal)}", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface)
                         }
-                        if (bhav?.sample == true) Text("⚠️ नमूना भाव हैं", fontSize = 13.sp, color = Amber,
-                            modifier = Modifier.padding(top = 8.dp))
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            val diff = crop.modal - crop.prev
+                            if (crop.prev > 0 && diff != 0) {
+                                val pct = diff * 100.0 / crop.prev
+                                Text(
+                                    (if (diff > 0) "▲ ₹$diff" else "▼ ₹${-diff}") + " (${"%.1f".format(kotlin.math.abs(pct))}%)",
+                                    fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
+                                    modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                                        .background(if (diff > 0) Emerald500 else Color(0xFFDC2626))
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            } else {
+                                Text("₹${crop.min} – ₹${crop.max}", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Emerald700,
+                                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(TintGreen)
+                                        .padding(horizontal = 12.dp, vertical = 6.dp))
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Sparkline(crop.history.takeLast(14), Emerald500, Modifier.width(96.dp).height(38.dp))
+                        }
+                    } else {
+                        Spacer(Modifier.height(10.dp))
+                        Text("भाव ला रहे हैं…", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
                     }
+                    Spacer(Modifier.height(16.dp))
+                }
+                Row(
+                    Modifier.fillMaxWidth().background(MintStrip).padding(horizontal = 18.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    KdIconView(KdIcon.Clock, Emerald700, 19.dp)
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        when {
+                            bhav?.sample == true -> "नमूना भाव हैं — असली भाव जल्द"
+                            !bhav?.date.isNullOrBlank() -> "भाव तारीख: ${bhav!!.date}"
+                            else -> "ताज़ा भाव"
+                        },
+                        fontSize = 13.sp, color = Emerald800, modifier = Modifier.weight(1f)
+                    )
+                    if (crop != null && crop.prev > 0 && crop.modal > crop.prev)
+                        Text("${crop.name} के भाव में तेजी ›", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Emerald700)
                 }
             }
 
+            Spacer(Modifier.height(14.dp))
+            SunaoButton(speaker, "किसान द्वार में स्वागत है। गन्ना पर्ची के लिए पहला बटन दबाएँ। भूलेख खतौनी के लिए दूसरा बटन। सीएम कमल योजना का स्टेटस तीसरे बटन में है। सरकारी काम की खबरें चौथे बटन में। मंडी भाव नीचे बड़े कार्ड में है।")
+
             if (sarkari.isNotEmpty()) {
-                SectionTitle("🏛️ आज की सरकारी खबर")
+                SectionTitle("आज की सरकारी खबर")
                 val top = sarkari.first()
                 InfoCard {
                     Text(top.title, fontSize = (20 * fontScale).sp, fontWeight = FontWeight.ExtraBold,
@@ -371,13 +518,13 @@ fun HomeScreen(
                         SunaoButton(speaker, top.title + "। " + top.summary)
                         Button(
                             onClick = { onNavigate("sarkari") },
-                            colors = ButtonDefaults.buttonColors(containerColor = Green700),
-                            shape = RoundedCornerShape(16.dp), modifier = Modifier.height(52.dp)
-                        ) { Text("सभी खबरें ➜", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+                            colors = ButtonDefaults.buttonColors(containerColor = Emerald700),
+                            shape = RoundedCornerShape(50), modifier = Modifier.height(52.dp)
+                        ) { Text("सभी खबरें ›", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
                     }
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(28.dp))
         }
     }
 }
@@ -397,7 +544,7 @@ fun ProfileScreen(
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
-            Text("👤 मेरी जानकारी", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold,
+            Text("मेरी जानकारी", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 16.dp))
             Text("यह सब सिर्फ़ आपके फोन में रहता है। कोई लॉगिन नहीं, कोई सर्वर नहीं।",
                 fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f))
@@ -423,18 +570,18 @@ fun ProfileScreen(
             }
             InfoCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("🔠 बड़े अक्षर", Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                    Text("बड़े अक्षर", Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface)
                     Switch(checked = bigFont, onCheckedChange = onBigFont)
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("🌙 रात वाला रंग (Dark)", Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                    Text("रात वाला रंग (Dark)", Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface)
                     Switch(checked = dark, onCheckedChange = onDark)
                 }
             }
             InfoCard {
-                Text("🌾 किसान द्वार v1.1", fontSize = 19.sp, fontWeight = FontWeight.Bold,
+                Text("किसान द्वार v1.2", fontSize = 19.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface)
                 Text(
                     "पूर्वांचल के किसानों के लिए — गन्ना पर्ची, भूलेख, मंडी भाव और सरकारी काम एक ही जगह।\n" +

@@ -54,26 +54,23 @@ fun ParchiScreen(
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
-            Text("🎋 गन्ना पर्ची", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 16.dp))
-            Text("अगली पर्ची कब आएगी और पैसा आया या नहीं — दोनों यहाँ देखें",
-                fontSize = (18 * fontScale).sp, color = MaterialTheme.colorScheme.onBackground)
+            ScreenHead(KdIcon.Sugarcane, "गन्ना पर्ची", "अगली पर्ची कब आएगी और पैसा आया या नहीं — दोनों यहाँ देखें", Emerald700, TintGreen)
             Spacer(Modifier.height(8.dp))
             SunaoButton(speaker, "गन्ना पर्ची। नीचे दो बड़े बटन हैं। पहला बटन अगली पर्ची और कैलेंडर के लिए है। दूसरा बटन भुगतान, यानी पैसा आया या नहीं, यह देखने के लिए है। अपनी मिल और किसान कोड एक बार भरकर सेव कर लें, फिर हर बार एक ही टैप में खुलेगा।")
             Spacer(Modifier.height(14.dp))
 
             // Mill selection: GPS auto + Khadda/Kaptanganj quick preset + sab mills
             InfoCard {
-                Text("🏭 आपकी मिल", fontSize = 21.sp, fontWeight = FontWeight.Bold,
+                Text("आपकी मिल", fontSize = 21.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface)
                 if (mill.isNotEmpty()) Text(mill, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Green700)
                 if (nearest != null && nearestKm != null)
-                    Text("📍 आपके सबसे पास: ${nearest.name} (${"%.0f".format(nearestKm)} km)",
+                    Text("आपके सबसे पास: ${nearest.name} (${"%.0f".format(nearestKm)} km)",
                         fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
                 else {
                     Spacer(Modifier.height(6.dp))
                     OutlinedButton(onClick = onRequestLocation, modifier = Modifier.height(50.dp)) {
-                        Text("📍 पास की मिल अपने आप चुनें", fontSize = 17.sp)
+                        Text("पास की मिल अपने आप चुनें", fontSize = 17.sp)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -105,7 +102,7 @@ fun ParchiScreen(
 
             // Farmer code save
             InfoCard {
-                Text("🔢 आपका किसान कोड (Grower Code)", fontSize = 21.sp, fontWeight = FontWeight.Bold,
+                Text("आपका किसान कोड (Grower Code)", fontSize = 21.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface)
                 Text("पर्ची/सर्वे रसीद पर लिखा होता है। एक बार भरें, फोन में सेव रहेगा।",
                     fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
@@ -119,7 +116,7 @@ fun ParchiScreen(
                     textStyle = LocalTextStyle.current.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 )
                 if (farmerCode.isNotBlank())
-                    Text("✅ सेव हो गया: $farmerCode", fontSize = 16.sp, color = Green700,
+                    Text("सेव हो गया: $farmerCode", fontSize = 16.sp, color = Green700,
                         modifier = Modifier.padding(top = 6.dp))
             }
             Spacer(Modifier.height(8.dp))
@@ -145,7 +142,7 @@ fun ParchiScreen(
             }
 
             InfoCard {
-                Text("⚠️ ध्यान दें", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB3261E))
+                Text("ध्यान दें", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB3261E))
                 Text(
                     "• पर्ची कभी बिकती नहीं — जल्दी पर्ची के नाम पर किसी को पैसा न दें।\n" +
                     "• कोई अधिकारी OTP या ATM PIN नहीं माँगता।\n" +
@@ -172,10 +169,7 @@ fun BhulekhScreen(
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
-            Text("📜 भूलेख / खतौनी", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 16.dp))
-            Text("अपनी ज़मीन की खतौनी घर बैठे मुफ़्त देखें",
-                fontSize = (18 * fontScale).sp, color = MaterialTheme.colorScheme.onBackground)
+            ScreenHead(KdIcon.Doc, "भूलेख / खतौनी", "अपनी ज़मीन की खतौनी घर बैठे मुफ़्त देखें", AccentBlue, TintBlue)
             Spacer(Modifier.height(8.dp))
             SunaoButton(speaker, "भूलेख। खतौनी देखने के लिए नीचे बड़ा बटन दबाएँ। सरकारी साइट खुलेगी। ज़िला, तहसील और गाँव चुनकर गाटा नंबर या अपने नाम से खोजें। खतौनी देखना बिल्कुल मुफ़्त है।")
             Spacer(Modifier.height(14.dp))
@@ -188,7 +182,7 @@ fun BhulekhScreen(
             Spacer(Modifier.height(16.dp))
 
             InfoCard {
-                Text("📌 मेरी जानकारी (फोन में सेव रहेगी)", fontSize = 21.sp, fontWeight = FontWeight.Bold,
+                Text("मेरी जानकारी (फोन में सेव रहेगी)", fontSize = 21.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface)
                 Text("एक बार भर लें — साइट पर यही ज़िला, तहसील, गाँव चुनना है, बार-बार सोचना नहीं पड़ेगा।",
                     fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
@@ -230,10 +224,7 @@ fun BhulekhScreen(
 fun CmKamalScreen(speaker: Speaker, fontScale: Float, onOpenWeb: (String, String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
-            Text("👩 सीएम कमल योजना", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 16.dp))
-            Text("मुख्यमंत्री कर्मशील आत्मनिर्भर महिला लाभ योजना — महिलाओं को ₹20,000 सहायता",
-                fontSize = (18 * fontScale).sp, color = MaterialTheme.colorScheme.onBackground)
+            ScreenHead(KdIcon.Woman, "सीएम कमल योजना", "मुख्यमंत्री कर्मशील आत्मनिर्भर महिला लाभ योजना — महिलाओं को ₹20,000 सहायता", AccentPeach, TintPeach)
             Spacer(Modifier.height(8.dp))
             SunaoButton(speaker, "सीएम कमल योजना। इसमें पात्र महिलाओं को कुल बीस हज़ार रुपये मिलते हैं, दस दस हज़ार की दो किस्तों में। पहली किस्त बाईस दिसंबर दो हज़ार छब्बीस को एक करोड़ महिलाओं को भेजी गई। अपना स्टेटस देखने के लिए नीचे बड़ा बटन दबाएँ।")
             Spacer(Modifier.height(14.dp))
@@ -246,7 +237,7 @@ fun CmKamalScreen(speaker: Speaker, fontScale: Float, onOpenWeb: (String, String
             Spacer(Modifier.height(16.dp))
 
             InfoCard {
-                Text("💰 योजना में क्या मिलता है", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                Text("योजना में क्या मिलता है", fontSize = 22.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface)
                 Text(
                     "• कुल ₹20,000 अनुदान — ₹10,000 + ₹10,000, दो किस्तों में DBT से बैंक खाते में। यह पैसा वापस नहीं करना है।\n" +
@@ -260,7 +251,7 @@ fun CmKamalScreen(speaker: Speaker, fontScale: Float, onOpenWeb: (String, String
             }
 
             InfoCard {
-                Text("👩 कौन पात्र है", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                Text("कौन पात्र है", fontSize = 22.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface)
                 Text(
                     "• यूपी की स्थायी निवासी महिला, नाम यूपी मतदाता सूची में हो।\n" +
@@ -275,7 +266,7 @@ fun CmKamalScreen(speaker: Speaker, fontScale: Float, onOpenWeb: (String, String
             }
 
             InfoCard {
-                Text("✅ स्टेटस कैसे चेक करें (2 तरीके)", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                Text("स्टेटस कैसे चेक करें (2 तरीके)", fontSize = 22.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface)
                 Text("तरीका 1 — आवेदन का स्टेटस", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Green700)
                 StepLine(1, "ऊपर \"मेरा स्टेटस देखें\" बटन दबाएँ — cmkamal.up.gov.in खुलेगा।", fontScale)
@@ -297,7 +288,7 @@ fun CmKamalScreen(speaker: Speaker, fontScale: Float, onOpenWeb: (String, String
             }
 
             InfoCard {
-                Text("❓ पैसा नहीं आया तो क्या करें", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                Text("पैसा नहीं आया तो क्या करें", fontSize = 22.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface)
                 Text(
                     "• पहले बैंक स्टेटमेंट देखें, सिर्फ़ SMS पर भरोसा न करें।\n" +
@@ -333,12 +324,9 @@ fun SarkariScreen(
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
-            Text("🏛️ सरकारी काम", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 16.dp))
-            Text("रोज़ की सरकारी खबरें और काम — आसान भाषा में",
-                fontSize = (18 * fontScale).sp, color = MaterialTheme.colorScheme.onBackground)
+            ScreenHead(KdIcon.Building, "सरकारी काम", "रोज़ की सरकारी खबरें और काम — आसान भाषा में", AccentPurple, TintLavender)
             Text(
-                if (fromNet) "✅ ताज़ा जानकारी · अपडेट: $updated" else "📦 फोन में सेव जानकारी · अपडेट: $updated (इंटरनेट आने पर नई आएगी)",
+                if (fromNet) "ताज़ा जानकारी · अपडेट: $updated" else "फोन में सेव जानकारी · अपडेट: $updated (इंटरनेट आने पर नई आएगी)",
                 fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
             )
             Spacer(Modifier.height(10.dp))
@@ -378,7 +366,7 @@ fun SarkariScreen(
                         onClick = { onOpenWeb(item.title, item.link) },
                         colors = ButtonDefaults.buttonColors(containerColor = Green700),
                         shape = RoundedCornerShape(16.dp), modifier = Modifier.height(52.dp)
-                    ) { Text("सरकारी साइट ➜", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+                    ) { Text("सरकारी साइट ›", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
                     OutlinedButton(
                         onClick = {
                             val send = Intent(Intent.ACTION_SEND).apply {
@@ -388,7 +376,7 @@ fun SarkariScreen(
                             ctx.startActivity(Intent.createChooser(send, "भेजें"))
                         },
                         shape = RoundedCornerShape(16.dp), modifier = Modifier.height(52.dp)
-                    ) { Text("📤", fontSize = 18.sp) }
+                    ) { KdIconView(KdIcon.Share, Emerald700, 22.dp) }
                 }
             }
         }
@@ -412,25 +400,33 @@ fun SevaScreen(fontScale: Float, onNavigate: (String) -> Unit, onOpenWeb: (Strin
     )
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
-            Text("🧾 सरकारी सेवा", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 16.dp, bottom = 12.dp))
+            ScreenHead(KdIcon.Sprout, "खेती सलाह व सेवा", "सभी सरकारी सेवाएँ एक जगह", Emerald700, TintGreen)
         }
         items(list) { s ->
             Card(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { s.action() },
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
             ) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(s.icon, fontSize = 40.sp)
+                    IconCircle(
+                        when {
+                            s.icon.contains("🎋") -> KdIcon.Sugarcane
+                            s.icon.contains("📜") -> KdIcon.Doc
+                            s.icon.contains("🗺") -> KdIcon.Map
+                            s.icon.contains("👩") -> KdIcon.Woman
+                            s.icon.contains("🏛") -> KdIcon.Building
+                            else -> KdIcon.Sprout
+                        }, Emerald700, TintGreen, circle = 62.dp, iconSize = 38.dp
+                    )
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(s.title, fontSize = (23 * fontScale).sp, fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onSurface)
                         Text(s.sub, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f))
                     }
-                    Text("➜", fontSize = 26.sp, color = Green700)
+                    KdIconView(KdIcon.Chevron, Emerald700, 26.dp)
                 }
             }
         }

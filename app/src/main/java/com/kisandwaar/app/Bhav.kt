@@ -48,10 +48,7 @@ fun CropCard(crop: Crop, fontScale: Float, isFav: Boolean, onFav: () -> Unit, on
         elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(64.dp).background(CreamCard, RoundedCornerShape(20.dp)),
-                contentAlignment = Alignment.Center
-            ) { Text(crop.icon, fontSize = 36.sp) }
+            IconCircle(KdIcon.Wheat, Color(0xFFD97706), Color(0xFFFDF0D5), circle = 62.dp, iconSize = 38.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(crop.name, fontSize = (24 * fontScale).sp, fontWeight = FontWeight.ExtraBold,
@@ -75,8 +72,9 @@ fun CropCard(crop: Crop, fontScale: Float, isFav: Boolean, onFav: () -> Unit, on
                     ).padding(horizontal = 10.dp, vertical = 3.dp)
                 )
             }
-            Text(if (isFav) "⭐" else "☆", fontSize = 26.sp,
-                modifier = Modifier.clickable { onFav() }.padding(start = 10.dp))
+            Box(Modifier.clickable { onFav() }.padding(start = 10.dp)) {
+                KdIconView(KdIcon.Star, if (isFav) Color(0xFFF59E0B) else Color.Gray.copy(alpha = 0.5f), 28.dp)
+            }
         }
     }
 }
@@ -107,8 +105,7 @@ fun BhavScreen(
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
-            Text("📈 मंडी भाव", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 16.dp))
+            ScreenHead(KdIcon.Chart, "मंडी भाव", "अपनी मंडी के ताज़ा भाव", Emerald700, TintGreen)
             SampleBanner(data)
             if (mandi != null) {
                 Card(
@@ -117,7 +114,7 @@ fun BhavScreen(
                     colors = CardDefaults.cardColors(containerColor = Green900)
                 ) {
                     Column(Modifier.padding(18.dp)) {
-                        Text("🏪 ${mandi.name}", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                        Text("${mandi.name}", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
                         val d = if (lat != null && lng != null)
                             "आपसे ${"%.0f".format(distanceKm(lat, lng, mandi.lat, mandi.lng))} km · " else ""
                         Text("${d}ज़िला ${mandi.district} · बदलने के लिए दबाएँ", fontSize = 15.sp, color = CreamCard)
@@ -130,7 +127,7 @@ fun BhavScreen(
                         val d = if (lat != null && lng != null)
                             " — ${"%.0f".format(distanceKm(lat, lng, m.lat, m.lng))} km" else ""
                         Text(
-                            (if (m.id == mandi.id) "✅ " else "🏪 ") + m.name + " (${m.district})$d",
+                            (if (m.id == mandi.id) "" else "") + m.name + " (${m.district})$d",
                             fontSize = 20.sp, color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.fillMaxWidth()
                                 .clickable { mandiId = m.id; prefs.mandiId = m.id; showMandis = false }
@@ -138,14 +135,14 @@ fun BhavScreen(
                         )
                     }
                     if (lat == null) OutlinedButton(onClick = onRequestLocation, modifier = Modifier.height(50.dp)) {
-                        Text("📍 पास की मंडी अपने आप चुनें", fontSize = 17.sp)
+                        Text("पास की मंडी अपने आप चुनें", fontSize = 17.sp)
                     }
                 }
             }
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = query, onValueChange = { query = it },
-                label = { Text("🔍 फसल खोजें (गेहूँ / Wheat)", fontSize = 17.sp) },
+                label = { Text("फसल खोजें (गेहूँ / Wheat)", fontSize = 17.sp) },
                 singleLine = true, modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
@@ -158,7 +155,7 @@ fun BhavScreen(
                     onClick = onCompare,
                     colors = ButtonDefaults.buttonColors(containerColor = Green700),
                     shape = RoundedCornerShape(16.dp), modifier = Modifier.height(52.dp)
-                ) { Text("⚖️ दो मंडी तुलना", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+                ) { Text("दो मंडी तुलना", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
                 OutlinedButton(
                     onClick = {
                         val text = buildString {
@@ -173,7 +170,7 @@ fun BhavScreen(
                         ctx.startActivity(Intent.createChooser(send, "भाव भेजें"))
                     },
                     shape = RoundedCornerShape(16.dp), modifier = Modifier.height(52.dp)
-                ) { Text("📤 भेजें", fontSize = 17.sp) }
+                ) { Text("भेजें", fontSize = 17.sp) }
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -218,7 +215,7 @@ fun CompareScreen(data: BhavData, prefs: Prefs, fontScale: Float) {
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
-            Text("⚖️ दो मंडी तुलना", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold,
+            Text("दो मंडी तुलना", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 16.dp))
             SampleBanner(data)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -261,7 +258,7 @@ fun CompareScreen(data: BhavData, prefs: Prefs, fontScale: Float) {
             HorizontalDivider()
         }
         item {
-            Text("✅ = उस फसल का भाव वहाँ ज़्यादा है। जाने का खर्चा भी जोड़कर सोचें।",
+            Text("= उस फसल का भाव वहाँ ज़्यादा है। जाने का खर्चा भी जोड़कर सोचें।",
                 fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
                 modifier = Modifier.padding(vertical = 14.dp))
             Spacer(Modifier.height(16.dp))
@@ -310,7 +307,7 @@ fun CropDetailScreen(
                             ctx.startActivity(Intent.createChooser(send, "भाव भेजें"))
                         },
                         shape = RoundedCornerShape(16.dp), modifier = Modifier.height(52.dp)
-                    ) { Text("📤 भेजें", fontSize = 17.sp) }
+                    ) { Text("भेजें", fontSize = 17.sp) }
                 }
             }
 
@@ -353,7 +350,7 @@ fun CropDetailScreen(
                 if (data.sample) Text("⚠️ नमूना ग्राफ़ है", fontSize = 14.sp, color = Color(0xFFB3261E))
             }
 
-            SectionTitle("🏪 दूसरी मंडियों में ${crop.name}")
+            SectionTitle("दूसरी मंडियों में ${crop.name}")
         }
         items(data.mandis.filter { it.id != mandi.id }) { m ->
             val c = m.crops.firstOrNull { it.name == crop.name }

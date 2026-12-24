@@ -36,7 +36,7 @@ val Green900 = Color(0xFF0B3D2E)
 val Green700 = Color(0xFF116149)
 val Green500 = Color(0xFF1E8A5A)
 val Leaf = Color(0xFF2E9E5B)
-val Cream = Color(0xFFFFF8EC)
+val Cream = Color(0xFFF2F8F3)
 val CreamCard = Color(0xFFFFF3D6)
 val Amber = Color(0xFFF2A81D)
 val Ink = Color(0xFF1B2A22)
@@ -47,7 +47,7 @@ fun appColors(dark: Boolean) = if (dark) darkColorScheme(
     primary = Leaf, background = DarkBg, surface = DarkCard,
     onBackground = Cream, onSurface = Cream, secondary = Amber
 ) else lightColorScheme(
-    primary = Green700, background = Cream, surface = Color.White,
+    primary = Emerald700, background = MintBg, surface = Color.White,
     onBackground = Ink, onSurface = Ink, secondary = Amber
 )
 
@@ -78,67 +78,61 @@ fun rememberSpeaker(): Speaker {
     return speaker
 }
 
-/** Bada icon-first tile — gaon ke kam-padhe user ke liye. */
+/** Bada tile — design-1 white card, tinted icon circle (emoji arg sirf icon chunne ke liye). */
 @Composable
 fun BigTile(
     icon: String, title: String, sub: String, bg: Color,
     modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
+    val (kd, tint, tintBg) = when {
+        icon.contains("📅") -> Triple(KdIcon.Calendar, Emerald700, TintGreen)
+        icon.contains("💰") || icon.contains("🏦") -> Triple(KdIcon.Bank, Color(0xFFB45309), Color(0xFFFDEBC8))
+        icon.contains("🗺") -> Triple(KdIcon.Map, AccentBlue, TintBlue)
+        icon.contains("📜") -> Triple(KdIcon.Doc, AccentBlue, TintBlue)
+        icon.contains("✅") -> Triple(KdIcon.Check, AccentPeach, TintPeach)
+        icon.contains("🎋") -> Triple(KdIcon.Sugarcane, Emerald700, TintGreen)
+        else -> Triple(KdIcon.Sprout, Emerald700, TintGreen)
+    }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, label = "tile")
-    Card(
-        modifier = modifier.height(158.dp).scale(scale)
-            .clickable(interactionSource = interaction, indication = null) { onClick() },
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = bg),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-    ) {
-        Column(
-            Modifier.fillMaxSize()
-                .background(Brush.linearGradient(listOf(bg, bg.copy(alpha = 0.72f))))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                Modifier.size(62.dp).clip(RoundedCornerShape(20.dp))
-                    .background(Color.White.copy(alpha = 0.20f)),
-                contentAlignment = Alignment.Center
-            ) { Text(icon, fontSize = 36.sp) }
-            Spacer(Modifier.height(8.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(title, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, lineHeight = 30.sp)
-            if (sub.isNotEmpty()) Text(sub, fontSize = 15.sp, color = Color.White.copy(alpha = 0.9f))
-        }
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "tile")
+    Box(modifier.scale(scale)) {
+        ServiceCard(kd, title, sub, tint, tintBg, Modifier.fillMaxWidth()) { onClick() }
     }
 }
 
 @Composable
-fun SunaoButton(speaker: Speaker, text: String, label: String = "🔊 सुनाओ") {
+fun SunaoButton(speaker: Speaker, text: String, label: String = "सुनाओ") {
     Button(
         onClick = { speaker.speak(text) },
-        colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Ink),
-        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Emerald700, contentColor = Color.White),
+        shape = RoundedCornerShape(50),
         modifier = Modifier.height(52.dp)
-    ) { Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+    ) {
+        KdIconView(KdIcon.Volume, Color.White, 22.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(label.replace("🔊", "").trim(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    }
 }
 
 @Composable
 fun SectionTitle(text: String) {
-    Text(
-        text, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(top = 20.dp, bottom = 10.dp)
-    )
+    val clean = text.replace(Regex("^[^\\p{L}\\p{N}]+"), "").trim()
+    Row(Modifier.padding(top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(5.dp).height(26.dp).clip(RoundedCornerShape(50)).background(Emerald500))
+        Spacer(Modifier.width(10.dp))
+        Text(clean, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onBackground)
+    }
 }
 
 @Composable
 fun InfoCard(content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) { Column(Modifier.padding(18.dp), content = content) }
 }
 
@@ -174,18 +168,23 @@ fun WebScreen(title: String, url: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
             Modifier.fillMaxWidth()
-                .background(Brush.horizontalGradient(listOf(Green900, Green700)))
+                .background(Brush.horizontalGradient(listOf(Emerald900, Emerald700)))
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("⬅", fontSize = 28.sp, color = Color.White,
-                modifier = Modifier.clickable { goBack() }.padding(horizontal = 10.dp, vertical = 4.dp))
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.16f))
+                .clickable { goBack() }, contentAlignment = Alignment.Center) {
+                KdIconView(KdIcon.Back, Color.White, 26.dp)
+            }
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
                 Text(url, fontSize = 12.sp, color = CreamCard, maxLines = 1)
             }
-            Text("🔄", fontSize = 24.sp,
-                modifier = Modifier.clickable { error = false; webView?.reload() }.padding(8.dp))
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.16f))
+                .clickable { error = false; webView?.reload() }, contentAlignment = Alignment.Center) {
+                KdIconView(KdIcon.Refresh, Color.White, 24.dp)
+            }
         }
         if (progress in 1..99 && !error) LinearProgressIndicator(
             progress = { progress / 100f }, modifier = Modifier.fillMaxWidth(), color = Amber
@@ -196,7 +195,7 @@ fun WebScreen(title: String, url: String, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("📡", fontSize = 64.sp)
+                IconCircle(KdIcon.Info, AccentPeach, TintPeach, circle = 96.dp, iconSize = 56.dp)
                 Spacer(Modifier.height(12.dp))
                 Text("साइट नहीं खुली", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onBackground)
@@ -208,12 +207,12 @@ fun WebScreen(title: String, url: String, onBack: () -> Unit) {
                     onClick = { error = false; webView?.reload() },
                     colors = ButtonDefaults.buttonColors(containerColor = Green700),
                     shape = RoundedCornerShape(18.dp), modifier = Modifier.height(60.dp).fillMaxWidth()
-                ) { Text("🔄 फिर से खोलें", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                ) { Text("फिर से खोलें", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = { onBack() },
                     shape = RoundedCornerShape(18.dp), modifier = Modifier.height(56.dp).fillMaxWidth()
-                ) { Text("⬅ वापस जाएँ", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+                ) { Text("वापस जाएँ", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
             }
         } else {
             AndroidView(
@@ -283,7 +282,7 @@ fun EmptyState(icon: String, title: String, sub: String, onRetry: (() -> Unit)? 
         Modifier.fillMaxWidth().padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(icon, fontSize = 58.sp)
+        IconCircle(KdIcon.Search, Emerald700, TintGreen, circle = 88.dp, iconSize = 50.dp)
         Spacer(Modifier.height(10.dp))
         Text(title, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.onBackground)
@@ -295,7 +294,7 @@ fun EmptyState(icon: String, title: String, sub: String, onRetry: (() -> Unit)? 
                 onClick = onRetry,
                 colors = ButtonDefaults.buttonColors(containerColor = Green700),
                 shape = RoundedCornerShape(18.dp), modifier = Modifier.height(58.dp)
-            ) { Text("🔄 फिर से कोशिश करें", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+            ) { Text("फिर से कोशिश करें", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
